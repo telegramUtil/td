@@ -5408,10 +5408,24 @@ func (u *UpdateChannelTooLong) Decode(b *bin.Buffer) error {
 	if u == nil {
 		return fmt.Errorf("can't decode updateChannelTooLong#f4e4e5a to nil")
 	}
-	if err := b.ConsumeID(UpdateChannelTooLongTypeID); err != nil {
+	// Layer 239 compat (TD-1230-1036-B1)
+	id, err := b.PeekID()
+	if err != nil {
 		return fmt.Errorf("unable to decode updateChannelTooLong#f4e4e5a: %w", err)
 	}
-	return u.DecodeBare(b)
+	switch id {
+	case UpdateChannelTooLongTypeID:
+		b.Skip(bin.Word)
+		return u.DecodeBare(b)
+	case UpdateChannelTooLongLayer238TypeID:
+		b.Skip(bin.Word)
+		return u.decodeLayer238Or239(b, false)
+	case UpdateChannelTooLongLayer239TypeID:
+		b.Skip(bin.Word)
+		return u.decodeLayer238Or239(b, true)
+	default:
+		return fmt.Errorf("unable to decode updateChannelTooLong#f4e4e5a: %w", bin.NewUnexpectedID(id))
+	}
 }
 
 // DecodeBare implements bin.BareDecoder.
@@ -37991,8 +38005,8 @@ func DecodeUpdate(buf *bin.Buffer) (UpdateClass, error) {
 			return nil, fmt.Errorf("unable to decode UpdateClass: %w", err)
 		}
 		return &v, nil
-	case UpdateChannelTooLongTypeID:
-		// Decoding updateChannelTooLong#f4e4e5a.
+	case UpdateChannelTooLongTypeID, UpdateChannelTooLongLayer238TypeID, UpdateChannelTooLongLayer239TypeID: // Layer 239 compat (TD-1230-1036-B1)
+		// Decoding updateChannelTooLong#f4e4e5a (and Layer 238 #97926e24 / Layer 239 #54dec275).
 		v := UpdateChannelTooLong{}
 		if err := v.Decode(buf); err != nil {
 			return nil, fmt.Errorf("unable to decode UpdateClass: %w", err)

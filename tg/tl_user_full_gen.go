@@ -1563,10 +1563,21 @@ func (u *UserFull) Decode(b *bin.Buffer) error {
 	if u == nil {
 		return fmt.Errorf("can't decode userFull#b90c2afd to nil")
 	}
-	if err := b.ConsumeID(UserFullTypeID); err != nil {
+	// Layer 239 compat (TD-1230-1036-B1)
+	id, err := b.PeekID()
+	if err != nil {
 		return fmt.Errorf("unable to decode userFull#b90c2afd: %w", err)
 	}
-	return u.DecodeBare(b)
+	switch id {
+	case UserFullTypeID:
+		b.Skip(bin.Word)
+		return u.DecodeBare(b)
+	case UserFullLayer235TypeID:
+		b.Skip(bin.Word)
+		return u.decodeLayer235(b)
+	default:
+		return fmt.Errorf("unable to decode userFull#b90c2afd: %w", bin.NewUnexpectedID(id))
+	}
 }
 
 // DecodeBare implements bin.BareDecoder.

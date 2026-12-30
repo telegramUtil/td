@@ -2193,10 +2193,21 @@ func (s *StarGiftUnique) Decode(b *bin.Buffer) error {
 	if s == nil {
 		return fmt.Errorf("can't decode starGiftUnique#87214192 to nil")
 	}
-	if err := b.ConsumeID(StarGiftUniqueTypeID); err != nil {
+	// Layer 239 compat (TD-1230-1036-B1)
+	id, err := b.PeekID()
+	if err != nil {
 		return fmt.Errorf("unable to decode starGiftUnique#87214192: %w", err)
 	}
-	return s.DecodeBare(b)
+	switch id {
+	case StarGiftUniqueTypeID:
+		b.Skip(bin.Word)
+		return s.DecodeBare(b)
+	case StarGiftUniqueLayer239TypeID:
+		b.Skip(bin.Word)
+		return s.decodeLayer239(b)
+	default:
+		return fmt.Errorf("unable to decode starGiftUnique#87214192: %w", bin.NewUnexpectedID(id))
+	}
 }
 
 // DecodeBare implements bin.BareDecoder.
@@ -3000,8 +3011,8 @@ func DecodeStarGift(buf *bin.Buffer) (StarGiftClass, error) {
 			return nil, fmt.Errorf("unable to decode StarGiftClass: %w", err)
 		}
 		return &v, nil
-	case StarGiftUniqueTypeID:
-		// Decoding starGiftUnique#87214192.
+	case StarGiftUniqueTypeID, StarGiftUniqueLayer239TypeID: // Layer 239 compat (TD-1230-1036-B1)
+		// Decoding starGiftUnique#87214192 (and Layer 239 starGiftUnique#c6f3afb3).
 		v := StarGiftUnique{}
 		if err := v.Decode(buf); err != nil {
 			return nil, fmt.Errorf("unable to decode StarGiftClass: %w", err)

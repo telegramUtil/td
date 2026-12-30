@@ -2684,6 +2684,14 @@ func TypesMap() map[uint32]string {
 		InputStickerSetThumbLegacyTypeID:                                        "inputStickerSetThumbLegacy#dbaeae9",
 		TestUseErrorRequestTypeID:                                               "test.useError#ee75af01",
 		TestUseConfigSimpleRequestTypeID:                                        "test.useConfigSimple#f9b7b23d",
+		// Layer 239 compat (TD-1230-1036-B1)
+		MessageLayer239TypeID:                "message#f901a47e",
+		DocumentAttributeVideoLayer239TypeID: "documentAttributeVideo#34b22519",
+		UpdateChannelTooLongLayer238TypeID:   "updateChannelTooLong#97926e24",
+		UpdateChannelTooLongLayer239TypeID:   "updateChannelTooLong#54dec275",
+		UserFullLayer235TypeID:               "userFull#12c774ad",
+		StarGiftUniqueLayer239TypeID:         "starGiftUnique#c6f3afb3",
+		WalletCardLayer239TypeID:             "wallet.card#20876ce1",
 	}
 }
 
@@ -7990,6 +7998,14 @@ func TypesConstructorMap() map[uint32]func() bin.Object {
 		InputStickerSetThumbLegacyTypeID:                                        func() bin.Object { return &InputStickerSetThumbLegacy{} },
 		TestUseErrorRequestTypeID:                                               func() bin.Object { return &TestUseErrorRequest{} },
 		TestUseConfigSimpleRequestTypeID:                                        func() bin.Object { return &TestUseConfigSimpleRequest{} },
+		// Layer 239 compat (TD-1230-1036-B1)
+		MessageLayer239TypeID:                func() bin.Object { return &Message{} },
+		DocumentAttributeVideoLayer239TypeID: func() bin.Object { return &DocumentAttributeVideo{} },
+		UpdateChannelTooLongLayer238TypeID:   func() bin.Object { return &UpdateChannelTooLong{} },
+		UpdateChannelTooLongLayer239TypeID:   func() bin.Object { return &UpdateChannelTooLong{} },
+		UserFullLayer235TypeID:               func() bin.Object { return &UserFull{} },
+		StarGiftUniqueLayer239TypeID:         func() bin.Object { return &StarGiftUnique{} },
+		WalletCardLayer239TypeID:             func() bin.Object { return &WalletCard{} },
 	}
 }
 

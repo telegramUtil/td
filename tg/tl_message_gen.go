@@ -1500,14 +1500,30 @@ func (m *Message) Decode(b *bin.Buffer) error {
 	if m == nil {
 		return fmt.Errorf("can't decode message#7600b9d3 to nil")
 	}
-	if err := b.ConsumeID(MessageTypeID); err != nil {
+	// Layer 239 compat (TD-1230-1036-B1)
+	id, err := b.PeekID()
+	if err != nil {
 		return fmt.Errorf("unable to decode message#7600b9d3: %w", err)
 	}
-	return m.DecodeBare(b)
+	switch id {
+	case MessageTypeID:
+		b.Skip(bin.Word)
+		return m.DecodeBare(b)
+	case MessageLayer239TypeID:
+		b.Skip(bin.Word)
+		return m.decodeBare(b, true)
+	default:
+		return fmt.Errorf("unable to decode message#7600b9d3: %w", bin.NewUnexpectedID(id))
+	}
 }
 
 // DecodeBare implements bin.BareDecoder.
 func (m *Message) DecodeBare(b *bin.Buffer) error {
+	// Layer 239 compat (TD-1230-1036-B1)
+	return m.decodeBare(b, false)
+}
+
+func (m *Message) decodeBare(b *bin.Buffer, compatL239 bool) error {
 	if m == nil {
 		return fmt.Errorf("can't decode message#7600b9d3 to nil")
 	}
@@ -1624,6 +1640,16 @@ func (m *Message) DecodeBare(b *bin.Buffer) error {
 			return fmt.Errorf("unable to decode message#7600b9d3: field message: %w", err)
 		}
 		m.Message = value
+	}
+	// Layer 239 compat (TD-1230-1036-B1): 消费插入在 message 与 media 之间的 transcription_timestamps。
+	if compatL239 {
+		if m.Flags2.Has(15) {
+			if err := skipTranscriptionTimestamps(b); err != nil {
+				return fmt.Errorf("unable to decode message#f901a47e: field transcription_timestamps: %w", err)
+			}
+			m.Flags2.Unset(15)
+		}
+		m.Flags2.Unset(14)
 	}
 	if m.Flags.Has(9) {
 		value, err := DecodeMessageMedia(b)
@@ -3599,8 +3625,8 @@ func DecodeMessage(buf *bin.Buffer) (MessageClass, error) {
 			return nil, fmt.Errorf("unable to decode MessageClass: %w", err)
 		}
 		return &v, nil
-	case MessageTypeID:
-		// Decoding message#7600b9d3.
+	case MessageTypeID, MessageLayer239TypeID: // Layer 239 compat (TD-1230-1036-B1)
+		// Decoding message#7600b9d3 (and Layer 239 message#f901a47e).
 		v := Message{}
 		if err := v.Decode(buf); err != nil {
 			return nil, fmt.Errorf("unable to decode MessageClass: %w", err)

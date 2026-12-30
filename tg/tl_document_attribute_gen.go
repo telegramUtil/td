@@ -830,10 +830,21 @@ func (d *DocumentAttributeVideo) Decode(b *bin.Buffer) error {
 	if d == nil {
 		return fmt.Errorf("can't decode documentAttributeVideo#43c57c48 to nil")
 	}
-	if err := b.ConsumeID(DocumentAttributeVideoTypeID); err != nil {
+	// Layer 239 compat (TD-1230-1036-B1)
+	id, err := b.PeekID()
+	if err != nil {
 		return fmt.Errorf("unable to decode documentAttributeVideo#43c57c48: %w", err)
 	}
-	return d.DecodeBare(b)
+	switch id {
+	case DocumentAttributeVideoTypeID:
+		b.Skip(bin.Word)
+		return d.DecodeBare(b)
+	case DocumentAttributeVideoLayer239TypeID:
+		b.Skip(bin.Word)
+		return d.decodeLayer239(b)
+	default:
+		return fmt.Errorf("unable to decode documentAttributeVideo#43c57c48: %w", bin.NewUnexpectedID(id))
+	}
 }
 
 // DecodeBare implements bin.BareDecoder.
@@ -1946,8 +1957,8 @@ func DecodeDocumentAttribute(buf *bin.Buffer) (DocumentAttributeClass, error) {
 			return nil, fmt.Errorf("unable to decode DocumentAttributeClass: %w", err)
 		}
 		return &v, nil
-	case DocumentAttributeVideoTypeID:
-		// Decoding documentAttributeVideo#43c57c48.
+	case DocumentAttributeVideoTypeID, DocumentAttributeVideoLayer239TypeID: // Layer 239 compat (TD-1230-1036-B1)
+		// Decoding documentAttributeVideo#43c57c48 (and Layer 239 documentAttributeVideo#34b22519).
 		v := DocumentAttributeVideo{}
 		if err := v.Decode(buf); err != nil {
 			return nil, fmt.Errorf("unable to decode DocumentAttributeClass: %w", err)
