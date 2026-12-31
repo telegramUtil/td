@@ -209,10 +209,21 @@ func (c *WalletCard) Decode(b *bin.Buffer) error {
 	if c == nil {
 		return fmt.Errorf("can't decode wallet.card#8ed043b1 to nil")
 	}
-	if err := b.ConsumeID(WalletCardTypeID); err != nil {
+	// Layer 239 compat (TD-1230-1036-B1)
+	id, err := b.PeekID()
+	if err != nil {
 		return fmt.Errorf("unable to decode wallet.card#8ed043b1: %w", err)
 	}
-	return c.DecodeBare(b)
+	switch id {
+	case WalletCardTypeID:
+		b.Skip(bin.Word)
+		return c.DecodeBare(b)
+	case WalletCardLayer239TypeID:
+		b.Skip(bin.Word)
+		return c.decodeLayer239(b)
+	default:
+		return fmt.Errorf("unable to decode wallet.card#8ed043b1: %w", bin.NewUnexpectedID(id))
+	}
 }
 
 // DecodeBare implements bin.BareDecoder.
